@@ -63,6 +63,9 @@ def strip_markdown(text: str) -> str:
     text = re.sub(r"`([^`]+)`", r"\1", text)
     text = re.sub(r"!\[[^\]]*\]\([^)]+\)", " ", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    # Direkte GitHub-Anhangslinks (z. B. Videos und Dateien) entfernen.
+    text = re.sub(r'<https?://github\.com/user-attachments/[^\s<>]+>', " ", text, flags=re.I)
+    text = re.sub(r'https?://github\.com/user-attachments/[^\s<>"\']+', " ", text, flags=re.I)
     text = re.sub(r"^#{1,6}\s+", "", text, flags=re.M)
     text = re.sub(r"[*_~>#]", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
