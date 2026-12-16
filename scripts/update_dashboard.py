@@ -36,8 +36,7 @@ def request_json(url: str, *, method="GET", data=None, auth=True):
         with urllib.request.urlopen(req, timeout=30) as resp:
             return json.load(resp)
     except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"{method} {url} -> HTTP {e.code}: {detail[:500]}") from e
+        raise RuntimeError(f"GitHub REST: {method} -> HTTP {e.code}") from None
 
 def graphql(query: str, variables: dict):
     if not TOKEN:
@@ -52,27 +51,10 @@ def graphql(query: str, variables: dict):
         auth=True,
     )
     if result.get("errors"):
-        # Temporäre Diagnose nicht zugänglicher Project-Einträge.
-        nodes = (
-            (((result.get("data") or {}).get("organization") or {})
-             .get("projectV2") or {})
-            .get("items") or {}
-        ).get("nodes") or []
-        for error in result["errors"]:
-            path = error.get("path") or []
-            if (
-                error.get("type") == "FORBIDDEN"
-                and len(path) == 6
-                and path[:4] == ["organization", "projectV2", "items", "nodes"]
-                and isinstance(path[4], int)
-                and path[5] == "content"
-            ):
-                index = path[4]
-                print(f"Betroffener Project-Eintrag: Index {index}", flush=True)
-                node = (nodes[index] or {}) if 0 <= index < len(nodes) else {}
-                print(f"Project Item ID: {node.get('id') or 'Nicht verfügbar'}", flush=True)
-        # Fehler weiterhin strikt behandeln; keine Teildaten veröffentlichen.
-        raise RuntimeError("GitHub GraphQL: " + json.dumps(result["errors"], ensure_ascii=False))
+        # Keine API-Rohdaten oder internen Item-IDs im öffentlichen Log.
+        codes = [e.get("type") or (e.get("extensions") or {}).get("code") or "UNKNOWN"
+                 for e in result["errors"]]
+        raise RuntimeError(f"GitHub GraphQL: Project #{variables.get('number')}: {', '.join(codes)}")
     return result["data"]
 
 def strip_markdown(text: str) -> str:
@@ -225,7 +207,6 @@ query($org:String!, $number:Int!, $cursor:String) {
       items(first:100, after:$cursor) {
         pageInfo { hasNextPage endCursor }
         nodes {
-          id
           content {
             ... on Issue {
               number
@@ -305,6 +286,7 @@ def main():
         project_title, statuses = project_statuses(org, project_number)
         issues = list_issues(org, repo)
         rows = []
+        excluded = 0
 
         for issue in issues:
             number = issue["number"]
@@ -315,7 +297,7 @@ def main():
             # Nur explizit als Public freigegebene Issues werden veröffentlicht.
             # Internal, fehlende und unbekannte Visibility-Werte werden ausgeschlossen.
             if raw_visibility != "Public":
-                print(f"{org}/{repo}#{number}: übersprungen (keine explizite öffentliche Freigabe)")
+                excluded += 1
                 continue
         
             raw_priority = fields.get("priority")
@@ -331,7 +313,6 @@ def main():
             rows.append({
                 "number": number,
                 "title": issue["title"],
-                "url": issue["html_url"],
                 "description": extract_description(body),
                 "current_behavior": current_behavior,
                 "expected_behavior": expected_behavior,
@@ -346,6 +327,9 @@ def main():
                 "closed_at": issue.get("closed_at"),
                 "updated_at": issue.get("updated_at"),
             })
+
+        print(f"{org}/{repo}: ohne öffentliche Freigabe ausgeschlossen: {excluded} Issues")
+        print(f"{org}/{repo}: zur Veröffentlichung freigegeben: {len(rows)} Issues")
 
         # Sinnvolle Reihenfolge: Status, Priorität, Titel.
         status_order = {"Blocked": 0,"Needs clarification": 1,"Todo": 2,"In progress": 3,"Ready to test": 4,"Done": 5,"Rejected": 6,None: 7}
