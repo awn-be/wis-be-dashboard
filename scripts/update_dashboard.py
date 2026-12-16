@@ -52,6 +52,26 @@ def graphql(query: str, variables: dict):
         auth=True,
     )
     if result.get("errors"):
+        # Temporäre Diagnose nicht zugänglicher Project-Einträge.
+        nodes = (
+            (((result.get("data") or {}).get("organization") or {})
+             .get("projectV2") or {})
+            .get("items") or {}
+        ).get("nodes") or []
+        for error in result["errors"]:
+            path = error.get("path") or []
+            if (
+                error.get("type") == "FORBIDDEN"
+                and len(path) == 6
+                and path[:4] == ["organization", "projectV2", "items", "nodes"]
+                and isinstance(path[4], int)
+                and path[5] == "content"
+            ):
+                index = path[4]
+                print(f"Betroffener Project-Eintrag: Index {index}", flush=True)
+                node = (nodes[index] or {}) if 0 <= index < len(nodes) else {}
+                print(f"Project Item ID: {node.get('id') or 'Nicht verfügbar'}", flush=True)
+        # Fehler weiterhin strikt behandeln; keine Teildaten veröffentlichen.
         raise RuntimeError("GitHub GraphQL: " + json.dumps(result["errors"], ensure_ascii=False))
     return result["data"]
 
