@@ -263,14 +263,9 @@ tbody tr:hover {
   min-width:230px
 }
 
-.topic a,.card a {
-  color:var(--wis-blue-dark);
-  font-weight:700;
-  text-decoration:none
-}
-
-.topic a:hover,.card a:hover {
-  text-decoration:underline
+.issue-title {
+  color:var(--text);
+  font-weight:700
 }
 
 .issue-id {
@@ -800,7 +795,7 @@ function formatDate(value){
 }
 function row(x, repo){
   return `<tr>
-    <td class="topic"><a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">${escapeHtml(x.title)}</a>
+    <td class="topic"><span class="issue-title">${escapeHtml(x.title)}</span>
       <span class="issue-id">${escapeHtml(repo)} · Issue #${x.number}</span></td>
     <td class="desc">${descriptionHtml(x)}</td>
     <td><span class="badge ${typeClass(x.type)}">${escapeHtml(x.type || "Nicht zugeordnet")}</span></td>
@@ -812,7 +807,7 @@ function row(x, repo){
 }
 function card(x, repo){
   return `<article class="card">
-    <a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">${escapeHtml(x.title)}</a>
+    <span class="issue-title">${escapeHtml(x.title)}</span>
     <span class="issue-id">${escapeHtml(repo)} · Issue #${x.number}</span>
     <div class="card-dates">
       <span><strong>Eingang:</strong> ${formatDate(x.created_at)}</span>
