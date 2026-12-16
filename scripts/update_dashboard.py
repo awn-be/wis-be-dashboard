@@ -204,6 +204,7 @@ query($org:String!, $number:Int!, $cursor:String) {
       title
       items(first:100, after:$cursor) {
         pageInfo { hasNextPage endCursor }
+        id
         nodes {
           content {
             ... on Issue {
