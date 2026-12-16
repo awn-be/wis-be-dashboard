@@ -277,6 +277,10 @@ def main():
     for cfg in CONFIG["repositories"]:
         repo = cfg["repo"]
         project_number = cfg["project_number"]
+    
+        # Diagnose: Aktuell verarbeitetes Repository und Project ausgeben.
+        print(f"Verarbeite {org}/{repo} – Project #{project_number}", flush=True)
+    
         project_title, statuses = project_statuses(org, project_number)
         issues = list_issues(org, repo)
         rows = []
