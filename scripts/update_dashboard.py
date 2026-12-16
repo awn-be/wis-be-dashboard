@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
 Erzeugt dashboard.json aus:
-- öffentlichen GitHub Issues
+- öffentlichen und privaten GitHub Issues
 - den Issue-Feldern "Priority" und "Visibility"
 - den in config.json konfigurierten GitHub Projects v2 für "Status"
 
-Issues mit Visibility = "Internal" werden nicht ins öffentliche
-dashboard.json übernommen.
+Nur Issues mit explizit gesetzter Visibility = "Public"
+werden ins öffentliche dashboard.json übernommen.
+Interne Issues sowie Issues ohne gültige öffentliche
+Freigabe werden ausgeschlossen (Fail-closed-Prinzip).
 
 Nur Python-Standardbibliothek.
 """
