@@ -285,9 +285,10 @@ def main():
             fields = issue_fields(org, repo, number)
             raw_visibility = fields.get("visibility")
         
-            # Interne Issues werden nicht ins öffentliche dashboard.json übernommen.
-            if raw_visibility == "Internal":
-                print(f"{org}/{repo}#{number}: übersprungen (Visibility = Internal)")
+            # Nur explizit als Public freigegebene Issues werden veröffentlicht.
+            # Internal, fehlende und unbekannte Visibility-Werte werden ausgeschlossen.
+            if raw_visibility != "Public":
+                print(f"{org}/{repo}#{number}: übersprungen (keine explizite öffentliche Freigabe)")
                 continue
         
             raw_priority = fields.get("priority")
